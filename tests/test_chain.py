@@ -69,6 +69,37 @@ class FinalityTests(unittest.TestCase):
         rows[2]["number"] = "0x64"
         self.assertTrue(check(rows)["receipt_verified_by_rpc"])
 
+    def test_receipt_and_finalized_block_field_validation(self):
+        for slot, change in (
+            (1, {"transactionIndex": "0x1"}),
+            (1, {"transactionIndex": "0x00"}),
+            (1, {"status": "0x2"}),
+            (1, {"blockNumber": None}),
+            (1, {"blockHash": "0x" + "ef" * 31}),
+            (2, {"number": None}),
+            (2, {"hash": "0x" + "ef" * 31}),
+            (2, {"timestamp": "0x00"}),
+        ):
+            rows = values()
+            rows[slot].update(change)
+            with self.assertRaises(AccountError):
+                check(rows)
+
+    def test_finalized_timestamp_window_boundaries(self):
+        for age, accepted in ((0, True), (3600, True), (3601, False)):
+            rows = values()
+            rows[2]["timestamp"] = hex(NOW - age)
+            if accepted:
+                self.assertTrue(check(rows)["receipt_verified_by_rpc"])
+            else:
+                with self.assertRaises(AccountError):
+                    check(rows)
+
+    def test_invalid_transaction_hash_and_environment_fail_before_rpc(self):
+        for tx, env in (("0x" + "ab" * 31, "testnet"), (TX, "devnet")):
+            with self.assertRaises(AccountError):
+                verify_receipt(lambda *_: self.fail("RPC used"), tx, env, NOW)
+
     def test_observation_time_and_requests_are_bounded(self):
         for now in (True, float("nan"), float("inf"), "1"):
             with self.assertRaises(AccountError):

@@ -99,6 +99,9 @@ class FinalityTests(unittest.TestCase):
         for tx, env in (("0x" + "ab" * 31, "testnet"), (TX, "devnet")):
             with self.assertRaises(AccountError):
                 verify_receipt(lambda *_: self.fail("RPC used"), tx, env, NOW)
+        for env in (None, [], {}, 1):
+            with self.subTest(env=env), self.assertRaises(AccountError):
+                verify_receipt(lambda *_: self.fail("RPC used"), TX, env, NOW)
 
     def test_observation_time_and_requests_are_bounded(self):
         for now in (True, float("nan"), float("inf"), "1"):

@@ -31,7 +31,7 @@ def verify_receipt(rpc, transaction_hash, environment, now=None):
         or not math.isfinite(now)
     ):
         raise AccountError("Invalid Ethereum observation time")
-    if environment not in CHAINS:
+    if not isinstance(environment, str) or environment not in CHAINS:
         raise AccountError("Unsupported Ethereum environment")
     tx = hash32(transaction_hash)
     if quantity(rpc("eth_chainId", [])) != CHAINS[environment]:
